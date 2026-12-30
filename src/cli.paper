@@ -18,17 +18,59 @@ function inputByte(): i32 {
     }
 }
 
-export function prompt(label: string, value: string, eofMessage: string): string {
-    if (value.length > 0) print(label + " (" + value + "):");
-    else print(label + ":");
+export class InputLine {
+    public text: string;
+    public eof: bool;
+
+    public constructor(move text: string, eof: bool) {
+        this.text = move text;
+        this.eof = eof;
+    }
+}
+
+export function readLine(): InputLine {
     const line: u8[] = [];
     let byte = inputByte();
     while (byte >= 0 && byte != 10) {
         line.push(byte as u8);
         byte = inputByte();
     }
-    if (byte < 0 && line.length == 0) die(eofMessage);
-    const answer = bytes.toString(line).trim();
+    const text = bytes.toString(line);
+    if (byte == 10 && text.length > 0 && text[text.length - 1] == 13) {
+        return new InputLine(text[0:text.length - 1], false);
+    }
+    return new InputLine(move text, byte < 0 && line.length == 0);
+}
+
+export function prompt(label: string, value: string, eofMessage: string): string {
+    if (value.length > 0) print(label + " (" + value + "):");
+    else print(label + ":");
+    const input = readLine();
+    if (input.eof) die(eofMessage);
+    const answer = input.text.trim();
     if (answer.length == 0) return copy value;
     return copy answer;
+}
+
+function matchesAnswer(answer: string, expected: string): bool {
+    if (answer.length != expected.length) return false;
+    for (let i: usize = 0; i < answer.length; i++) {
+        let character = answer[i];
+        if (character >= 65 && character <= 90) character = (character + 32) as u8;
+        if (character != expected[i]) return false;
+    }
+    return true;
+}
+
+export function confirm(label: string, defaultYes: bool, eofMessage: string): bool {
+    let value = "no";
+    if (defaultYes) value = "yes";
+    let decision: i32 = -1;
+    while (decision < 0) {
+        const answer = prompt(label + " (yes/no)", value, eofMessage);
+        if (matchesAnswer(answer, "yes") || matchesAnswer(answer, "y")) decision = 1;
+        else if (matchesAnswer(answer, "no") || matchesAnswer(answer, "n")) decision = 0;
+        else print("Please answer yes or no.");
+    }
+    return decision == 1;
 }

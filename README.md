@@ -7,16 +7,22 @@ paperclip add @utils/cli
 ```
 
 ```typescript
-import { die, prompt } from "@utils/cli";
+import { confirm, die, prompt } from "@utils/cli";
 
 function main(): void {
     const name = prompt("Name", "world", "Expected a name on stdin.");
     if (name.length > 40) die("Name must be at most 40 bytes.");
-    print("Hello, " + name);
+    if (confirm("Say hello?", true, "Expected a confirmation on stdin.")) {
+        print("Hello, " + name);
+    }
 }
 ```
 
+- `readLine()` returns an `InputLine` with `text` and `eof`. It removes the LF or CRLF terminator and preserves other whitespace. A final unterminated line is returned normally. The next call returns empty text with `eof: true`.
 - `prompt(label, defaultValue, eofMessage)` prints a label, reads a line from stdin, and trims the response. A blank line returns the default. EOF after a partial line accepts that line. EOF before any input reports the supplied message and exits with status 1.
+- `confirm(label, defaultYes, eofMessage)` accepts `y`, `yes`, `n` or `no` regardless of ASCII case. A blank line uses the default. Other answers prompt again.
 - `die(message)` writes to stderr and exits with status 1.
 
 These helpers were extracted from [Paperclip](https://github.com/Paperclip-lang/paperclip).
+
+Set `PAPER_CLI` to the Paper compiler's `bin/paper.mjs`, then run `node --test tests/*.test.mjs`.

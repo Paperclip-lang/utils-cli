@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "name": "@utils/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Console prompts and fatal diagnostics for Paper command-line programs.",
   "keywords": ["cli", "console", "stdin"],
   "repository": "https://github.com/Paperclip-lang/utils-cli",
