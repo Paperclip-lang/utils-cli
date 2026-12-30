@@ -10,17 +10,24 @@ const executable = join(temp, process.platform === "win32" ? "cli.exe" : "cli");
 const source = join(temp, "main.paper");
 
 before(() => {
-  assert.ok(process.env.PAPER_CLI, "Set PAPER_CLI to the compiler's bin/paper.mjs");
+  assert.ok(process.env.PAPER_CLI, "Set PAPER_CLI to the Paper executable or bin/paper.mjs");
   const packageDir = join(temp, "paper_modules", "@utils", "cli");
   mkdirSync(join(packageDir, "src"), { recursive: true });
   copyFileSync(new URL("../paperclip.json", import.meta.url), join(packageDir, "paperclip.json"));
   copyFileSync(new URL("../src/cli.paper", import.meta.url), join(packageDir, "src", "cli.paper"));
+  copyFileSync(new URL("../src/terminal.paper", import.meta.url), join(packageDir, "src", "terminal.paper"));
   writeFileSync(source, `
     import { confirm, prompt, readLine } from "@utils/cli";
+    import { isStdoutTerminal, writeStdout, columnsFromEnvironment } from "@utils/cli/terminal";
     import { process } from "std:process";
 
     function main(): void {
-      if (process.argv[1] == "read") {
+      if (process.argv[1] == "terminal") {
+        print(isStdoutTerminal());
+        print(columnsFromEnvironment());
+        const success = writeStdout("café\\r");
+        if (!success) process.exit(2);
+      } else if (process.argv[1] == "read") {
         for (let i: usize = 0; i < 4; i++) {
           const line = readLine();
           print(line.eof);
@@ -33,13 +40,19 @@ before(() => {
       }
     }
   `);
-  execFileSync(process.execPath, [process.env.PAPER_CLI, "build", source, "-o", executable], { stdio: "inherit" });
+  const compiler = process.env.PAPER_CLI;
+  const args = ["build", source, "-o", executable];
+  if (compiler.endsWith(".mjs")) {
+    execFileSync(process.execPath, [compiler, ...args], { stdio: "inherit" });
+  } else {
+    execFileSync(compiler, args, { stdio: "inherit" });
+  }
 });
 
 after(() => rmSync(temp, { recursive: true, force: true }));
 
-function run(mode, input) {
-  const result = spawnSync(executable, [mode], { input, encoding: "utf8", timeout: 5000 });
+function run(mode, input, env = process.env) {
+  const result = spawnSync(executable, [mode], { input, encoding: "utf8", timeout: 5000, env });
   assert.ifError(result.error);
   return {
     status: result.status,
@@ -77,4 +90,14 @@ test("confirm retries invalid input and accepts mixed case and blank defaults", 
   const eof = run("no", "invalid\n");
   assert.equal(eof.status, 1);
   assert.equal(eof.stderr, "Expected a confirmation.\n");
+});
+
+test("terminal helpers detect redirected stdout, preserve bytes and read COLUMNS", () => {
+  for (const [columns, expected] of [["132", 132], ["1", 1], ["", 0], ["90x", 0], ["10000", 0]]) {
+    assert.deepEqual(run("terminal", "", { ...process.env, COLUMNS: columns }), {
+      status: 0,
+      stdout: `false\n${expected}\ncafé\r`,
+      stderr: "",
+    });
+  }
 });

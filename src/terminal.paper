@@ -1,0 +1,55 @@
+import { env, process } from "std:process";
+
+extern function linuxIsatty(fd: i32): i32 from "libc.so.6" as "isatty";
+extern function windowsIsatty(fd: i32): i32 from "ucrtbase.dll" as "_isatty";
+extern function linuxPutchar(byte: i32): i32 from "libc.so.6" as "putchar";
+extern function windowsPutchar(byte: i32): i32 from "ucrtbase.dll" as "putchar";
+// On the supported x64 ABIs a zero machine word passes a null FILE pointer.
+extern function linuxFlush(nullStream: usize): i32 from "libc.so.6" as "fflush";
+extern function windowsFlush(nullStream: usize): i32 from "ucrtbase.dll" as "fflush";
+
+export function isStdoutTerminal(): bool {
+    unsafe {
+        if (process.platform == "win32") return windowsIsatty(1) != 0;
+        return linuxIsatty(1) != 0;
+    }
+}
+
+export function columnsFromEnvironment(): usize {
+    const columns = env.get("COLUMNS");
+    let count: usize = 0;
+    if (columns.length > 4) return 0;
+    for (let i: usize = 0; i < columns.length; i++) {
+        const digit = columns[i] as usize;
+        if (digit < 48 || digit > 57) return 0;
+        count = count * 10 + digit - 48;
+    }
+    return count;
+}
+
+export function writeStdout(text: string): bool {
+    const windows = process.platform == "win32";
+    let success = true;
+    unsafe {
+        for (let i: usize = 0; i < text.length; i++) {
+            const byte = text[i] as i32;
+            let written: i32;
+            if (windows) {
+                written = windowsPutchar(byte);
+            } else {
+                written = linuxPutchar(byte);
+            }
+            if (written < 0) {
+                success = false;
+                break;
+            }
+        }
+        let flushed: i32;
+        if (windows) {
+            flushed = windowsFlush(0);
+        } else {
+            flushed = linuxFlush(0);
+        }
+        return success && flushed == 0;
+    }
+}

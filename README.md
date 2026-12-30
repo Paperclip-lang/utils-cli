@@ -25,7 +25,25 @@ function main(): void {
 
 These helpers were extracted from [Paperclip](https://github.com/Paperclip-lang/paperclip).
 
-Set `PAPER_CLI` to the Paper compiler's `bin/paper.mjs`, then run `node --test tests/*.test.mjs`.
+## Terminal output
+
+```typescript
+import { isStdoutTerminal, writeStdout } from "@utils/cli/terminal";
+
+function main(): void {
+    if (isStdoutTerminal()) {
+        writeStdout("\rWorking…");
+    }
+}
+```
+
+- `isStdoutTerminal()` checks whether stdout is attached to a terminal.
+- `writeStdout(text)` writes and flushes text without adding a newline. It returns false on a write or flush error.
+- `columnsFromEnvironment()` reads a positive width of up to four digits from `COLUMNS`. It returns zero if no valid width is set.
+
+The terminal subpath is available in the 0.3.0 source. To try it from GitHub, clone this repository into your project's `paper_modules/@utils/cli` directory.
+
+Set `PAPER_CLI` to the Paper executable or the compiler's `bin/paper.mjs`, then run `node --test tests/*.test.mjs`.
 
 ## License
 
