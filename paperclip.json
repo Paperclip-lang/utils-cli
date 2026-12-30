@@ -2,6 +2,7 @@
   "manifestVersion": 1,
   "name": "@utils/cli",
   "version": "0.2.0",
+  "license": "Apache-2.0",
   "description": "Console prompts and fatal diagnostics for Paper command-line programs.",
   "keywords": ["cli", "console", "stdin"],
   "repository": "https://github.com/Paperclip-lang/utils-cli",
@@ -9,7 +10,7 @@
   "exports": {
     ".": "./src/cli.paper"
   },
-  "files": ["src", "README.md"],
+  "files": ["src", "README.md", "LICENSE"],
   "engines": {
     "paper": "^0.2.0"
   }

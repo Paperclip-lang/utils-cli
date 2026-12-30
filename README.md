@@ -26,3 +26,7 @@ function main(): void {
 These helpers were extracted from [Paperclip](https://github.com/Paperclip-lang/paperclip).
 
 Set `PAPER_CLI` to the Paper compiler's `bin/paper.mjs`, then run `node --test tests/*.test.mjs`.
+
+## License
+
+This package is licensed under the [Apache License 2.0](LICENSE).
