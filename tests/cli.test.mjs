@@ -18,14 +18,18 @@ before(() => {
   copyFileSync(new URL("../src/terminal.paper", import.meta.url), join(packageDir, "src", "terminal.paper"));
   writeFileSync(source, `
     import { confirm, prompt, readLine } from "@utils/cli";
-    import { isStdoutTerminal, writeStdout, columnsFromEnvironment } from "@utils/cli/terminal";
+    import { isStdoutTerminal, isTTY, write, columnsFromEnvironment } from "@utils/cli/terminal";
     import { process } from "std:process";
 
     function main(): void {
       if (process.argv[1] == "terminal") {
         print(isStdoutTerminal());
+        print(isTTY(0));
+        print(isTTY(1));
+        print(isTTY(2));
+        print(isTTY(-1));
         print(columnsFromEnvironment());
-        const success = writeStdout("café\\r");
+        const success = write("café\\r");
         if (!success) process.exit(2);
       } else if (process.argv[1] == "read") {
         for (let i: usize = 0; i < 4; i++) {
@@ -96,7 +100,7 @@ test("terminal helpers detect redirected stdout, preserve bytes and read COLUMNS
   for (const [columns, expected] of [["132", 132], ["1", 1], ["", 0], ["90x", 0], ["10000", 0]]) {
     assert.deepEqual(run("terminal", "", { ...process.env, COLUMNS: columns }), {
       status: 0,
-      stdout: `false\n${expected}\ncafé\r`,
+      stdout: `false\nfalse\nfalse\nfalse\nfalse\n${expected}\ncafé\r`,
       stderr: "",
     });
   }

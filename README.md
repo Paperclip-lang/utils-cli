@@ -1,6 +1,6 @@
 # @utils/cli
 
-Console helpers for Paper command-line programs on Linux (glibc) and Windows (UCRT). Requires Paper v0.2.0.
+Console helpers for Paper command-line programs on Linux (glibc), Windows (UCRT) and macOS. Requires Paper v0.4.0 or later.
 
 ```sh
 paperclip add @utils/cli
@@ -38,10 +38,12 @@ function main(): void {
 ```
 
 - `isStdoutTerminal()` checks whether stdout is attached to a terminal.
+- `isTTY(fd)` checks stdin (0), stdout (1) or stderr (2).
+- `write(text)` writes and flushes stdout without adding a newline.
 - `writeStdout(text)` writes and flushes text without adding a newline. It returns false on a write or flush error.
 - `columnsFromEnvironment()` reads a positive width of up to four digits from `COLUMNS`. It returns zero if no valid width is set.
 
-The terminal subpath is available in the 0.3.0 source. To try it from GitHub, clone this repository into your project's `paper_modules/@utils/cli` directory.
+To try the current source, clone this repository into your project's `paper_modules/@utils/cli` directory.
 
 Set `PAPER_CLI` to the Paper executable or the compiler's `bin/paper.mjs`, then run `node --test tests/*.test.mjs`.
 

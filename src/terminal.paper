@@ -1,18 +1,26 @@
-import { env, process } from "std:process";
+import { env } from "std:process";
 
-extern function linuxIsatty(fd: i32): i32 from "libc.so.6" as "isatty";
-extern function windowsIsatty(fd: i32): i32 from "ucrtbase.dll" as "_isatty";
-extern function linuxPutchar(byte: i32): i32 from "libc.so.6" as "putchar";
-extern function windowsPutchar(byte: i32): i32 from "ucrtbase.dll" as "putchar";
-// On the supported x64 ABIs a zero machine word passes a null FILE pointer.
-extern function linuxFlush(nullStream: usize): i32 from "libc.so.6" as "fflush";
-extern function windowsFlush(nullStream: usize): i32 from "ucrtbase.dll" as "fflush";
+when (target.os == "win32") {
+    extern function terminalCheck(fd: i32): i32 from "ucrtbase.dll" as "_isatty";
+    extern function putByte(byte: i32): i32 from "ucrtbase.dll" as "putchar";
+    extern function flushStreams(nullStream: usize): i32 from "ucrtbase.dll" as "fflush";
+} else when (target.os == "darwin") {
+    extern function terminalCheck(fd: i32): i32 from "/usr/lib/libSystem.B.dylib" as "isatty";
+    extern function putByte(byte: i32): i32 from "/usr/lib/libSystem.B.dylib" as "putchar";
+    extern function flushStreams(nullStream: usize): i32 from "/usr/lib/libSystem.B.dylib" as "fflush";
+} else {
+    extern function terminalCheck(fd: i32): i32 from "libc.so.6" as "isatty";
+    extern function putByte(byte: i32): i32 from "libc.so.6" as "putchar";
+    extern function flushStreams(nullStream: usize): i32 from "libc.so.6" as "fflush";
+}
+
+export function isTTY(fd: i32): bool {
+    if (fd < 0 || fd > 2) return false;
+    unsafe { return terminalCheck(fd) != 0; }
+}
 
 export function isStdoutTerminal(): bool {
-    unsafe {
-        if (process.platform == "win32") return windowsIsatty(1) != 0;
-        return linuxIsatty(1) != 0;
-    }
+    return isTTY(1);
 }
 
 export function columnsFromEnvironment(): usize {
@@ -27,29 +35,20 @@ export function columnsFromEnvironment(): usize {
     return count;
 }
 
-export function writeStdout(text: string): bool {
-    const windows = process.platform == "win32";
+export function write(text: string): bool {
     let success = true;
     unsafe {
         for (let i: usize = 0; i < text.length; i++) {
-            const byte = text[i] as i32;
-            let written: i32;
-            if (windows) {
-                written = windowsPutchar(byte);
-            } else {
-                written = linuxPutchar(byte);
-            }
-            if (written < 0) {
+            if (putByte(text[i] as i32) < 0) {
                 success = false;
                 break;
             }
         }
-        let flushed: i32;
-        if (windows) {
-            flushed = windowsFlush(0);
-        } else {
-            flushed = linuxFlush(0);
-        }
+        const flushed = flushStreams(0);
         return success && flushed == 0;
     }
+}
+
+export function writeStdout(text: string): bool {
+    return write(text);
 }

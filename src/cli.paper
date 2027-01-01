@@ -7,15 +7,16 @@ export function die(message: string): void {
     process.exit(1);
 }
 
-extern function linuxGetchar(): i32 from "libc.so.6" as "getchar";
-extern function windowsGetchar(): i32 from "ucrtbase.dll" as "getchar";
+when (target.os == "win32") {
+    extern function getByte(): i32 from "ucrtbase.dll" as "getchar";
+} else when (target.os == "darwin") {
+    extern function getByte(): i32 from "/usr/lib/libSystem.B.dylib" as "getchar";
+} else {
+    extern function getByte(): i32 from "libc.so.6" as "getchar";
+}
 
 function inputByte(): i32 {
-    const windows = process.platform == "win32";
-    unsafe {
-        if (windows) return windowsGetchar();
-        return linuxGetchar();
-    }
+    unsafe { return getByte(); }
 }
 
 export class InputLine {
