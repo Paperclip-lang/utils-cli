@@ -37,8 +37,8 @@ export function readLine(): InputLine {
         byte = inputByte();
     }
     const text = bytes.toString(line);
-    if (byte == 10 && text.length > 0 && text[text.length - 1] == 13) {
-        return new InputLine(text[0:text.length - 1], false);
+    if (byte == 10 && text.byteLength > 0 && text.byteAt(text.byteLength - 1) == 13) {
+        return new InputLine(text.byteSlice(0, text.byteLength - 1), false);
     }
     return new InputLine(move text, byte < 0 && line.length == 0);
 }
@@ -54,11 +54,11 @@ export function prompt(label: string, value: string, eofMessage: string): string
 }
 
 function matchesAnswer(answer: string, expected: string): bool {
-    if (answer.length != expected.length) return false;
-    for (let i: usize = 0; i < answer.length; i++) {
-        let character = answer[i];
+    if (answer.byteLength != expected.byteLength) return false;
+    for (let i: usize = 0; i < answer.byteLength; i++) {
+        let character = answer.byteAt(i);
         if (character >= 65 && character <= 90) character = (character + 32) as u8;
-        if (character != expected[i]) return false;
+        if (character != expected.byteAt(i)) return false;
     }
     return true;
 }

@@ -26,9 +26,9 @@ export function isStdoutTerminal(): bool {
 export function columnsFromEnvironment(): usize {
     const columns = env.get("COLUMNS");
     let count: usize = 0;
-    if (columns.length > 4) return 0;
-    for (let i: usize = 0; i < columns.length; i++) {
-        const digit = columns[i] as usize;
+    if (columns.byteLength > 4) return 0;
+    for (let i: usize = 0; i < columns.byteLength; i++) {
+        const digit = columns.byteAt(i) as usize;
         if (digit < 48 || digit > 57) return 0;
         count = count * 10 + digit - 48;
     }
@@ -38,8 +38,8 @@ export function columnsFromEnvironment(): usize {
 export function write(text: string): bool {
     let success = true;
     unsafe {
-        for (let i: usize = 0; i < text.length; i++) {
-            if (putByte(text[i] as i32) < 0) {
+        for (let i: usize = 0; i < text.byteLength; i++) {
+            if (putByte(text.byteAt(i) as i32) < 0) {
                 success = false;
                 break;
             }
